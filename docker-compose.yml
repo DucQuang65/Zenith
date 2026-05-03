@@ -1,0 +1,38 @@
+version: '3.8'
+services:
+  zenith-db:
+    image: mysql:8.0
+    container_name: zenith-mysql
+    restart: always
+    environment:
+      MYSQL_DATABASE: zenith_db
+      MYSQL_ROOT_PASSWORD: password
+    ports:
+      - "3307:3306"
+    volumes:
+      - zenith_mysql_data:/var/lib/mysql
+
+  zenith-redis:
+    image: redis:7.0-alpine
+    container_name: zenith-redis
+    restart: always
+    ports:
+      - "6380:6379"
+
+  zenith-app:
+    build: .
+    container_name: zenith-app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DB_URL=mysql://root:password@zenith-db:3306/zenith_db
+      - REDIS_URL=redis://zenith-redis:6379
+      # Add other env vars as needed or map them from .env
+    depends_on:
+      - zenith-db
+      - zenith-redis
+
+volumes:
+  zenith_mysql_data:

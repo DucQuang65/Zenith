@@ -1,0 +1,29 @@
+{
+  "name": "@ducquang/zenith-adapter-sequelize",
+  "version": "0.1.1",
+  "description": "Sequelize adapter for @zenith/core — adds MySQL/PostgreSQL/SQLite quota persistence.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src/**/*.js",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "zenith",
+    "sequelize",
+    "mysql",
+    "postgres",
+    "adapter"
+  ],
+  "license": "AGPL-3.0",
+  "peerDependencies": {
+    "@ducquang/zenith-core": "^0.1.0",
+    "sequelize": "^6.x"
+  }
+}

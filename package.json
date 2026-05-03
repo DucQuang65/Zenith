@@ -1,0 +1,13 @@
+{
+  "name": "zenith",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Zenith AI Framework — Monorepo",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present"
+  }
+}

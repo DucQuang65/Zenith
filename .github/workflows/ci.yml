@@ -1,0 +1,99 @@
+name: Zenith CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_DATABASE: zenith_db
+          MYSQL_ROOT_PASSWORD: password
+        ports:
+          - 3307:3306
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+      redis:
+        image: redis:7.0-alpine
+        ports:
+          - 6380:6379
+        options: --health-cmd="redis-cli ping" --health-interval=10s --health-timeout=5s --health-retries=3
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 18.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 18.x
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run @zenith/core tests
+        run: npm test --workspace @zenith/core
+
+      - name: Setup Environment
+        run: |
+          cp .env.example .env || echo "NODE_ENV=test" > .env
+          
+          # MySQL service is exposed on localhost:3307
+          echo "DB_HOST=127.0.0.1" >> .env
+          echo "DB_PORT=3307" >> .env
+          echo "DB_USER=root" >> .env
+          echo "DB_PASSWORD=password" >> .env
+          echo "DB_NAME=zenith_db" >> .env
+          
+          # Redis service is exposed on localhost:6380
+          echo "REDIS_HOST=127.0.0.1" >> .env
+          echo "REDIS_PORT=6380" >> .env
+          
+          echo "DB_URL=mysql://root:password@127.0.0.1:3307/zenith_db" >> .env
+          echo "DATABASE_URL=mysql://root:password@127.0.0.1:3307/zenith_db" >> .env
+          echo "REDIS_URL=redis://127.0.0.1:6380" >> .env
+
+      - name: Wait for MySQL
+        run: |
+          for i in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 -P 3307 -u root -ppassword --silent; then
+              echo "MySQL is up and running"
+              exit 0
+            fi
+            echo "Waiting for MySQL..."
+            sleep 2
+          done
+          echo "MySQL timed out"
+          exit 1
+
+      - name: Wait for Redis
+        run: |
+          # Use a simple netcat or similar if redis-cli is not available, but redis service is usually fast.
+          # Here we use a python one-liner as a portable way to check the port.
+          python3 -c "import socket; import sys; s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.settimeout(1); exit(0) if s.connect_ex(('127.0.0.1', 6380)) == 0 else sys.exit(1)" && echo "Redis is up" || (for i in {1..20}; do sleep 2; python3 -c "import socket; import sys; s = socket.socket(socket.AF_INET, socket.SOCK_STREAM); s.settimeout(1); exit(0) if s.connect_ex(('127.0.0.1', 6380)) == 0 else sys.exit(1)" && echo "Redis is up" && exit 0; echo "Waiting for Redis..."; done; echo "Redis timed out"; exit 1)
+
+      - name: Ensure Sequelize Directories Exist
+        run: |
+          mkdir -p src/migrations
+          mkdir -p src/seeders
+
+      - name: Run Migrations
+        env:
+          NODE_ENV: test
+          DB_URL: mysql://root:password@127.0.0.1:3307/zenith_db
+          DATABASE_URL: mysql://root:password@127.0.0.1:3307/zenith_db
+        run: npm run migrate
+
+      - name: Run Tests
+        env:
+          NODE_ENV: test
+          DB_URL: mysql://root:password@127.0.0.1:3307/zenith_db
+          DATABASE_URL: mysql://root:password@127.0.0.1:3307/zenith_db
+          REDIS_URL: redis://127.0.0.1:6380
+        run: node --test --test-reporter=spec

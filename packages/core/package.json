@@ -1,0 +1,59 @@
+{
+  "name": "@ducquang/zenith-core",
+  "version": "0.1.1",
+  "description": "Zenith AI Framework — Core engine. Zero infrastructure dependency.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "src/**/*.js",
+    "!src/**/*.test.js",
+    "STREAM_PROTOCOL.md",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "c8 --100 --reporter=text --reporter=lcov node --test src/**/__tests__/*.test.js"
+  },
+  "keywords": [
+    "ai",
+    "llm",
+    "orchestrator",
+    "pipeline",
+    "streaming",
+    "anthropic",
+    "gemini",
+    "openrouter",
+    "rag",
+    "framework"
+  ],
+  "license": "AGPL-3.0",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "@google/genai": "^1.30.0",
+    "@mozilla/readability": "^0.6.0",
+    "axios": "^1.5.1",
+    "bottleneck": "^2.19.5",
+    "cheerio": "^1.1.2",
+    "jsdom": "26.1.0",
+    "openai": "^4.20.0"
+  },
+  "optionalDependencies": {
+    "puppeteer": "^24.0.0"
+  },
+  "peerDependencies": {
+    "winston": "^3.x"
+  },
+  "peerDependenciesMeta": {
+    "winston": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "c8": "^9.1.0"
+  }
+}
